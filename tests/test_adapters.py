@@ -262,3 +262,21 @@ def test_configured_roadmap_failure_does_not_fall_back(tmp_path, capsys):
     error = capsys.readouterr()
     assert "published pin and project ID" in error.err
     assert "Stale historical material" not in error.out
+
+
+def test_canonical_roadmap_rejects_incompatible_export(tmp_path, monkeypatch):
+    import json
+    import subprocess
+
+    import pytest
+
+    from howlrelay.adapters.howlproject import load_roadmap
+
+    def incompatible(*args, **kwargs):
+        return subprocess.CompletedProcess(
+            args, 0, stdout=json.dumps({"schema": "howlproject.project_export/v2"}).encode()
+        )
+
+    monkeypatch.setattr(subprocess, "run", incompatible)
+    with pytest.raises(ValueError, match="incompatible"):
+        load_roadmap(str(tmp_path / "howlproject.py"), str(tmp_path), "a" * 40, "relay")

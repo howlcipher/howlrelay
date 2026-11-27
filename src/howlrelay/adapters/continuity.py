@@ -32,6 +32,9 @@ class ContinuityCollector(BaseEvidenceCollector):
         "howlproof-handoff.md",
     ]
 
+    def __init__(self, canonical_roadmap: Optional[Evidence] = None):
+        self.canonical_roadmap = canonical_roadmap
+
     def collector_name(self) -> str:
         return "continuity_docs"
 
@@ -160,6 +163,10 @@ class ContinuityCollector(BaseEvidenceCollector):
         missing_files: List[str] = []
 
         for filename in self.CANONICAL_FILES:
+            if filename == "ROADMAP.md" and self.canonical_roadmap is not None:
+                found_files.append(filename)
+                evidence_list.append(self.canonical_roadmap)
+                continue
             target_path = self._find_file_or_dir(repo_path, filename)
             if target_path is not None:
                 found_files.append(filename)

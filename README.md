@@ -183,3 +183,11 @@ Schemas are copied unchanged from HowlForge commit
 In particular, embedded verification requires its `schema_version`; earlier Relay
 fixtures omitted it and have been corrected. Invalid legacy documents must be
 regenerated or corrected by their producer.
+
+An operator can select an immutable published HowlProject roadmap for status,
+handoff, or brief with `--canonical-roadmap HOWLPROJECT_CLI WORKSPACE COMMIT
+PROJECT`. Use a trusted installed CLI script and a private, trusted local
+workspace. Configured reads fail when the project or pin is unavailable,
+stale, or incompatible. The continuity evidence includes digests and
+historical status labels. It does not emit the archived text. Unconfigured
+repositories still use repository-local continuity documents during rollout.

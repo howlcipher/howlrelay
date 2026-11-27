@@ -232,3 +232,33 @@ def test_git_collector_blocker_staleness(monkeypatch, tmp_path: Path):
     age, is_stale = collector.compute_blocker_staleness(tmp_path, "Third party outage on API")
     assert age == 4
     assert is_stale is True
+
+
+def test_canonical_roadmap_replaces_local_evidence(tmp_path):
+    from howlrelay.model import Evidence, EvidenceType
+
+    (tmp_path / "ROADMAP.md").write_text("# Stale local roadmap")
+    pinned = Evidence(
+        type=EvidenceType.CONTINUITY_DOC, ref="howlproject:relay@commit",
+        source="howlproject", description="Pinned roadmap",
+        fingerprint="a" * 64, metadata={"filename": "ROADMAP.md"},
+    )
+    evidence = ContinuityCollector(canonical_roadmap=pinned).collect(tmp_path)
+    assert pinned in evidence
+    assert not any(item.ref == "ROADMAP.md" for item in evidence)
+    audit = next(item for item in evidence if item.ref == "continuity_files_audit")
+    assert "ROADMAP.md" in audit.metadata["found"]
+
+
+def test_configured_roadmap_failure_does_not_fall_back(tmp_path, capsys):
+    from howlrelay.cli.main import main
+
+    (tmp_path / "ROADMAP.md").write_text("# Stale historical material")
+    result = main([
+        "handoff", "--repo", str(tmp_path), "--canonical-roadmap",
+        str(tmp_path / "missing.py"), str(tmp_path), "a" * 40, "relay",
+    ])
+    assert result == 1
+    error = capsys.readouterr()
+    assert "published pin and project ID" in error.err
+    assert "Stale historical material" not in error.out

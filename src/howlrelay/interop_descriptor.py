@@ -1,6 +1,6 @@
 """The ``howl.interop/v1`` descriptor printed by ``howlrelay interop --json``.
 
-HowlRelay runs no other Howl component's command line: it reads HowlDream
+HowlRelay optionally uses the operator-selected HowlProject export CLI. It reads HowlDream
 exploration envelopes and continuity files (including HowlProof's
 ``howlproof-handoff.md``) off disk, and asks ``howlframe --version`` only to report
 whether HowlFrame is present. Contract:
@@ -35,7 +35,9 @@ def describe(parser: argparse.ArgumentParser) -> Dict[str, Any]:
                 flags = _flags(sub)
                 entry: Dict[str, Any] = {"path": [name], "flags": flags, "json": "--json" in flags}
                 if name in ("status", "handoff", "brief"):
-                    entry["accepts"] = list(SUPPORTED_ENVELOPE_SCHEMAS) + [CHECKPOINT_SCHEMA]
+                    entry["accepts"] = list(SUPPORTED_ENVELOPE_SCHEMAS) + [
+                        CHECKPOINT_SCHEMA, "howlproject.project_export/v1",
+                    ]
                 if name == "interop":
                     entry["emits"] = [SCHEMA]
                 commands.append(entry)

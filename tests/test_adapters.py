@@ -281,3 +281,32 @@ def test_canonical_roadmap_rejects_incompatible_export(tmp_path, monkeypatch):
     (tmp_path / "howlproject.py").touch()
     with pytest.raises(ValueError, match="incompatible"):
         load_roadmap(str(tmp_path / "howlproject.py"), str(tmp_path), "a" * 40, "relay")
+
+
+def test_canonical_roadmap_uses_native_plan_without_archive(tmp_path, monkeypatch):
+    import json
+    import subprocess
+
+    from howlrelay.adapters.howlproject import load_roadmap
+
+    revision = "a" * 40
+    payload = {
+        "schema": "howlproject.project_export/v1", "published": True,
+        "revision": revision, "project": {"schema": "howlproject.project/v1", "id": "relay"},
+        "plan": {
+            "schema": "howlproject.plan/v2", "id": "relay",
+            "revision": 2, "milestones": ["m2", "m1"],
+        },
+        "historical_roadmap": None,
+    }
+
+    def export(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, stdout=json.dumps(payload).encode())
+
+    script = tmp_path / "howlproject.py"
+    script.touch()
+    monkeypatch.setattr(subprocess, "run", export)
+    evidence = load_roadmap(str(script), str(tmp_path), revision, "relay")
+    assert [item["id"] for item in evidence.metadata["milestones"]] == ["m2", "m1"]
+    assert evidence.metadata["plan_revision"] == 2
+    assert "source_sha256" not in evidence.metadata

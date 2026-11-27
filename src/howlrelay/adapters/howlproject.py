@@ -53,6 +53,7 @@ def load_roadmap(cli: str, workspace: str, revision: str, project: str) -> Evide
         if (
             plan["id"] != project
             or plan["schema"] not in ("howlproject.plan/v1", "howlproject.plan/v2")
+            or type(plan.get("revision")) is not int or plan["revision"] < 1
             or not isinstance(order, list)
             or not all(isinstance(item, str) and PROJECT_ID.fullmatch(item) for item in order)
             or len(set(order)) != len(order)

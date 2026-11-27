@@ -35,9 +35,7 @@ def describe(parser: argparse.ArgumentParser) -> Dict[str, Any]:
                 flags = _flags(sub)
                 entry: Dict[str, Any] = {"path": [name], "flags": flags, "json": "--json" in flags}
                 if name in ("status", "handoff", "brief"):
-                    entry["accepts"] = list(SUPPORTED_ENVELOPE_SCHEMAS) + [
-                        CHECKPOINT_SCHEMA, "howlproject.project_export/v1",
-                    ]
+                    entry["accepts"] = list(SUPPORTED_ENVELOPE_SCHEMAS) + [CHECKPOINT_SCHEMA]
                 if name == "interop":
                     entry["emits"] = [SCHEMA]
                 commands.append(entry)

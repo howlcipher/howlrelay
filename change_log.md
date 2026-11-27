@@ -10,3 +10,4 @@
 
 * Support opt-in published HowlProject roadmap evidence for continuity.
 * Verify explicit failure on incompatible canonical export schemas.
+* Use current canonical milestone order with optional historical source claims.

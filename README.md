@@ -183,3 +183,35 @@ Schemas are copied unchanged from HowlForge commit
 In particular, embedded verification requires its `schema_version`; earlier Relay
 fixtures omitted it and have been corrected. Invalid legacy documents must be
 regenerated or corrected by their producer.
+
+An operator can select an immutable published HowlProject roadmap for status,
+handoff, or brief with `--canonical-roadmap HOWLPROJECT_CLI WORKSPACE COMMIT
+PROJECT`. Use a trusted installed CLI script and a private, trusted local
+workspace. Configured reads fail when the project or pin is unavailable,
+stale, or incompatible. The continuity evidence includes digests and
+historical status labels. It does not emit the archived text. Unconfigured
+repositories still use repository-local continuity documents during rollout.
+
+During a reviewed cutover, place the stable project ID in a regular
+`.howlproject` file at the repository root. Once present, the marker requires
+a matching canonical roadmap configuration and disables local roadmap
+fallback. It carries no CLI path, workspace location, pin, or execution
+authority. Keep the original roadmap during verification and confirm
+that CI and all active callers can supply matching canonical evidence.
+
+Use ASCII and an optional LF newline for the marker. If a reviewed cutover
+must be reversed, restore the original roadmap and remove the marker in a
+forward commit before reverting the canonical workspace reference.
+
+The CI regression suite exercises the marker and all three caller commands
+with a disposable synthetic export. The fixture checks missing, mismatched
+and stale configurations without accessing a private workspace. Production
+callers still need the trusted local exporter and published workspace pin.
+
+The checkout-based CI handoff smoke runs while the root marker is absent.
+After activation, the same CI suite keeps the synthetic canonical contract
+test active. A private deployment canary verifies actual published records
+with the operator's configuration before activating the marker.
+
+Hosted CI pins its checkout and Python setup actions to specific upstream
+commits and runs the Python 3.11 through 3.13 matrix.

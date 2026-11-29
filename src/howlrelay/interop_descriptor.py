@@ -1,6 +1,6 @@
 """The ``howl.interop/v1`` descriptor printed by ``howlrelay interop --json``.
 
-HowlRelay runs no other Howl component's command line: it reads HowlDream
+HowlRelay optionally uses the operator-selected HowlProject export CLI. It reads HowlDream
 exploration envelopes and continuity files (including HowlProof's
 ``howlproof-handoff.md``) off disk, and asks ``howlframe --version`` only to report
 whether HowlFrame is present. Contract:

@@ -12,6 +12,8 @@ import sys
 from typing import Optional
 
 from howlrelay import __version__
+from howlrelay.adapters.continuity import ContinuityCollector
+from howlrelay.adapters.howlproject import load_roadmap
 from howlrelay.engine import HandoffEngine
 from howlrelay.renderers.json_yaml import render_json, render_yaml
 from howlrelay.renderers.markdown import render_brief, render_handoff, render_status
@@ -154,6 +156,13 @@ def _parser() -> argparse.ArgumentParser:
         help="Output file path (default: stdout).",
     )
 
+    for command in (parser_status, parser_handoff, parser_brief):
+        command.add_argument(
+            "--canonical-roadmap", nargs=4,
+            metavar=("HOWLPROJECT_CLI", "WORKSPACE", "COMMIT", "PROJECT"),
+            help="Use published, commit-pinned HowlProject roadmap evidence.",
+        )
+
     return parser
 
 
@@ -180,7 +189,6 @@ def main(argv: Optional[list] = None) -> int:
         parse_args(["--help"])
         return 0
 
-    engine = HandoffEngine()
     repo_path = args.repo.resolve()
 
     if not repo_path.exists():
@@ -188,6 +196,9 @@ def main(argv: Optional[list] = None) -> int:
         return 1
 
     try:
+        engine = HandoffEngine(
+            continuity_collector=ContinuityCollector(load_roadmap(*args.canonical_roadmap))
+        ) if args.canonical_roadmap else HandoffEngine()
         run_tests = getattr(args, "run_tests", False)
         envelope = engine.inspect_repo(repo_path, run_tests=run_tests)
 

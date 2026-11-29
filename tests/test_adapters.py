@@ -232,3 +232,114 @@ def test_git_collector_blocker_staleness(monkeypatch, tmp_path: Path):
     age, is_stale = collector.compute_blocker_staleness(tmp_path, "Third party outage on API")
     assert age == 4
     assert is_stale is True
+
+
+def test_canonical_roadmap_replaces_local_evidence(tmp_path):
+    from howlrelay.model import Evidence, EvidenceType
+
+    (tmp_path / "ROADMAP.md").write_text("# Stale local roadmap")
+    pinned = Evidence(
+        type=EvidenceType.CONTINUITY_DOC, ref="howlproject:relay@commit",
+        source="howlproject", description="Pinned roadmap",
+        fingerprint="a" * 64, metadata={"filename": "ROADMAP.md"},
+    )
+    evidence = ContinuityCollector(canonical_roadmap=pinned).collect(tmp_path)
+    assert pinned in evidence
+    assert not any(item.ref == "ROADMAP.md" for item in evidence)
+    audit = next(item for item in evidence if item.ref == "continuity_files_audit")
+    assert "ROADMAP.md" in audit.metadata["found"]
+
+
+def test_configured_roadmap_failure_does_not_fall_back(tmp_path, capsys):
+    from howlrelay.cli.main import main
+
+    (tmp_path / "ROADMAP.md").write_text("# Stale historical material")
+    result = main([
+        "handoff", "--repo", str(tmp_path), "--canonical-roadmap",
+        str(tmp_path / "missing.py"), str(tmp_path), "a" * 40, "relay",
+    ])
+    assert result == 1
+    error = capsys.readouterr()
+    assert "CLI script is unavailable" in error.err
+    assert "Stale historical material" not in error.out
+
+
+def test_canonical_roadmap_rejects_incompatible_export(tmp_path, monkeypatch):
+    import json
+    import subprocess
+
+    import pytest
+
+    from howlrelay.adapters.howlproject import load_roadmap
+
+    def incompatible(*args, **kwargs):
+        return subprocess.CompletedProcess(
+            args, 0, stdout=json.dumps({"schema": "howlproject.project_export/v2"}).encode()
+        )
+
+    monkeypatch.setattr(subprocess, "run", incompatible)
+    (tmp_path / "howlproject.py").touch()
+    with pytest.raises(ValueError, match="incompatible"):
+        load_roadmap(str(tmp_path / "howlproject.py"), str(tmp_path), "a" * 40, "relay")
+
+
+def test_canonical_roadmap_uses_native_plan_without_archive(tmp_path, monkeypatch):
+    import json
+    import subprocess
+
+    from howlrelay.adapters.howlproject import load_roadmap
+
+    revision = "a" * 40
+    payload = {
+        "schema": "howlproject.project_export/v1", "published": True,
+        "revision": revision, "project": {"schema": "howlproject.project/v1", "id": "relay"},
+        "plan": {
+            "schema": "howlproject.plan/v2", "id": "relay",
+            "revision": 2, "milestones": ["m2", "m1"],
+        },
+        "historical_roadmap": None,
+    }
+
+    def export(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, stdout=json.dumps(payload).encode())
+
+    script = tmp_path / "howlproject.py"
+    script.touch()
+    monkeypatch.setattr(subprocess, "run", export)
+    evidence = load_roadmap(str(script), str(tmp_path), revision, "relay")
+    assert [item["id"] for item in evidence.metadata["milestones"]] == ["m2", "m1"]
+    assert evidence.metadata["plan_revision"] == 2
+    assert "source_sha256" not in evidence.metadata
+
+
+def test_migrated_repository_requires_matching_canonical_roadmap(tmp_path):
+    import pytest
+
+    from howlrelay.model import Evidence, EvidenceType
+
+    marker = tmp_path / ".howlproject"
+    marker.write_text("relay\n")
+    (tmp_path / "ROADMAP.md").write_text("# Stale local copy")
+    with pytest.raises(ValueError, match="requires --canonical-roadmap"):
+        ContinuityCollector().collect(tmp_path)
+    evidence = Evidence(
+        type=EvidenceType.CONTINUITY_DOC, ref="howlproject:relay@commit",
+        source="howlproject", description="Pinned roadmap", fingerprint="a" * 64,
+        metadata={"filename": "ROADMAP.md", "project_id": "other"},
+    )
+    with pytest.raises(ValueError, match="project ID does not match"):
+        ContinuityCollector(evidence).collect(tmp_path)
+    evidence.metadata["project_id"] = "relay"
+    configured = ContinuityCollector(evidence).collect(tmp_path)
+    assert evidence in configured
+    assert not any(item.ref == "ROADMAP.md" for item in configured)
+    marker.write_text("../../other\n")
+    with pytest.raises(ValueError, match="invalid .howlproject"):
+        ContinuityCollector(evidence).collect(tmp_path)
+    marker.unlink()
+    marker.symlink_to(tmp_path / "missing")
+    with pytest.raises(ValueError, match="expected a regular file"):
+        ContinuityCollector(evidence).collect(tmp_path)
+    marker.unlink()
+    legacy = ContinuityCollector().collect(tmp_path)
+    assert any(item.ref == "ROADMAP.md" for item in legacy)

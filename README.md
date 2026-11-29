@@ -198,3 +198,7 @@ a matching canonical roadmap configuration and disables local roadmap
 fallback. It carries no CLI path, workspace location, pin, or execution
 authority. Keep the original roadmap during verification and confirm
 that CI and all active callers can supply matching canonical evidence.
+
+Use ASCII and an optional LF newline for the marker. If a reviewed cutover
+must be reversed, restore the original roadmap and remove the marker in a
+forward commit before reverting the canonical workspace reference.

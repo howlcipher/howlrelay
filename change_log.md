@@ -13,3 +13,4 @@
 * Use current canonical milestone order with optional historical source claims.
 * Verify native canonical plan evidence without a historical import.
 * Require matching canonical roadmap evidence when a repository declares its project ID.
+* Verify marked repositories suppress local roadmap evidence and restore legacy reads on rollback.

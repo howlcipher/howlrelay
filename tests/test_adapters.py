@@ -330,7 +330,9 @@ def test_migrated_repository_requires_matching_canonical_roadmap(tmp_path):
     with pytest.raises(ValueError, match="project ID does not match"):
         ContinuityCollector(evidence).collect(tmp_path)
     evidence.metadata["project_id"] = "relay"
-    assert evidence in ContinuityCollector(evidence).collect(tmp_path)
+    configured = ContinuityCollector(evidence).collect(tmp_path)
+    assert evidence in configured
+    assert not any(item.ref == "ROADMAP.md" for item in configured)
     marker.write_text("../../other\n")
     with pytest.raises(ValueError, match="invalid .howlproject"):
         ContinuityCollector(evidence).collect(tmp_path)
@@ -338,3 +340,6 @@ def test_migrated_repository_requires_matching_canonical_roadmap(tmp_path):
     marker.symlink_to(tmp_path / "missing")
     with pytest.raises(ValueError, match="expected a regular file"):
         ContinuityCollector(evidence).collect(tmp_path)
+    marker.unlink()
+    legacy = ContinuityCollector().collect(tmp_path)
+    assert any(item.ref == "ROADMAP.md" for item in legacy)

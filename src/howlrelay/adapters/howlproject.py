@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
 from howlrelay.model import Evidence, EvidenceType
 
@@ -15,7 +16,7 @@ OBJECT_ID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 PROJECT_ID = re.compile(r"[a-z][a-z0-9_]{0,63}")
 
 
-def required_project_id(repo_path: Path):
+def required_project_id(repo_path: Path) -> Optional[str]:
     """Read a bounded project-ID marker, never a command or a workspace path."""
     marker = repo_path / ".howlproject"
     try:
@@ -23,6 +24,8 @@ def required_project_id(repo_path: Path):
             raise ValueError("invalid .howlproject marker; expected a regular file")
     except FileNotFoundError:
         return None
+    except OSError as exc:
+        raise ValueError("invalid .howlproject marker; could not inspect the marker") from exc
     try:
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         with os.fdopen(os.open(marker, flags), "rb") as stream:

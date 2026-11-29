@@ -105,6 +105,8 @@ def test_cli_update_handoff(tmp_path: Path):
 
 def test_unattended_canonical_cutover_contract(tmp_path):
     """Exercise the real Relay CLI and isolated exporter subprocess without private data."""
+    import os
+    import site
     import subprocess
     import sys
 
@@ -142,12 +144,26 @@ print(json.dumps({
         encoding="ascii",
     )
 
+    python_paths = [str(Path(__file__).resolve().parents[1] / "src")]
+    if site.ENABLE_USER_SITE:
+        # Preserve installed dependencies when the child uses a disposable home.
+        python_paths.append(site.getusersitepackages())
+    env = {
+        "PATH": os.environ.get("PATH", os.defpath),
+        "PYTHONPATH": os.pathsep.join(python_paths),
+        "HOME": str(tmp_path),
+        "XDG_CONFIG_HOME": str(tmp_path / "config"),
+        "XDG_STATE_HOME": str(tmp_path / "state"),
+        "GIT_CONFIG_NOSYSTEM": "1",
+    }
+
     def run(command, config=()):
         return subprocess.run(
             [sys.executable, "-c",
              "from howlrelay.cli.main import main; raise SystemExit(main())",
              command, "--repo", str(repo), "--json", *config],
-            stdin=subprocess.DEVNULL, capture_output=True, timeout=20, check=False,
+            cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+            capture_output=True, timeout=20, check=False,
         )
 
     config = ["--canonical-roadmap", str(fixture), str(workspace), pin, "relay"]
@@ -155,16 +171,16 @@ print(json.dumps({
         result = run(command, config)
         assert result.returncode == 0, result.stderr
         document = json.loads(result.stdout)
-        if command == "handoff":
-            assert f"howlproject:relay@{pin}".encode() in result.stdout
-            evidence = document["work_state"]["evidence"]
-            assert not any(item["ref"] == "ROADMAP.md" for item in evidence)
-    for invalid, message in (
-        ([], b"requires --canonical-roadmap"),
-        ([*config[:-1], "other"], b"project ID does not match"),
-        ([*config[:-2], "b" * 40, "relay"], b"published pin"),
-    ):
-        result = run("handoff", invalid)
-        assert result.returncode == 1
-        assert not result.stdout
-        assert message in result.stderr
+        state = document["work_state"] if command == "handoff" else document
+        evidence = state["evidence"]
+        assert any(item["ref"] == f"howlproject:relay@{pin}" for item in evidence)
+        assert not any(item["ref"] == "ROADMAP.md" for item in evidence)
+        for invalid, message in (
+            ([], b"requires --canonical-roadmap"),
+            ([*config[:-1], "other"], b"project ID does not match"),
+            ([*config[:-2], "b" * 40, "relay"], b"published pin"),
+        ):
+            rejected = run(command, invalid)
+            assert rejected.returncode == 1
+            assert not rejected.stdout
+            assert message in rejected.stderr

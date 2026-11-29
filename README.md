@@ -207,3 +207,8 @@ The CI regression suite exercises the marker and all three caller commands
 with a disposable synthetic export. The fixture checks missing, mismatched
 and stale configurations without accessing a private workspace. Production
 callers still need the trusted local exporter and published workspace pin.
+
+The checkout-based CI handoff smoke runs while the root marker is absent.
+After activation, the same CI suite keeps the synthetic canonical contract
+test active. A private deployment canary verifies actual published records
+with the operator's configuration before activating the marker.

@@ -15,3 +15,4 @@
 * Require matching canonical roadmap evidence when a repository declares its project ID.
 * Verify marked repositories suppress local roadmap evidence and restore legacy reads on rollback.
 * Cover unattended canonical roadmap CLI use with a private-data-free CI fixture.
+* Keep the legacy checkout smoke gated on an unmarked repository during canonical cutover.

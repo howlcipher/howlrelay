@@ -202,3 +202,8 @@ that CI and all active callers can supply matching canonical evidence.
 Use ASCII and an optional LF newline for the marker. If a reviewed cutover
 must be reversed, restore the original roadmap and remove the marker in a
 forward commit before reverting the canonical workspace reference.
+
+The CI regression suite exercises the marker and all three caller commands
+with a disposable synthetic export. The fixture checks missing, mismatched
+and stale configurations without accessing a private workspace. Production
+callers still need the trusted local exporter and published workspace pin.

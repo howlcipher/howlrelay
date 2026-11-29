@@ -14,3 +14,4 @@
 * Verify native canonical plan evidence without a historical import.
 * Require matching canonical roadmap evidence when a repository declares its project ID.
 * Verify marked repositories suppress local roadmap evidence and restore legacy reads on rollback.
+* Cover unattended canonical roadmap CLI use with a private-data-free CI fixture.

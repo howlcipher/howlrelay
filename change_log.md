@@ -17,3 +17,4 @@
 * Cover unattended canonical roadmap CLI use with a private-data-free CI fixture.
 * Keep the legacy checkout smoke gated on an unmarked repository during canonical cutover.
 * Isolate unattended contract tests from caller credentials and cover all CLI refusal paths.
+* Pin current checkout and Python setup actions to remove the hosted runner deprecation warning.

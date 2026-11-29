@@ -212,3 +212,6 @@ The checkout-based CI handoff smoke runs while the root marker is absent.
 After activation, the same CI suite keeps the synthetic canonical contract
 test active. A private deployment canary verifies actual published records
 with the operator's configuration before activating the marker.
+
+Hosted CI pins its checkout and Python setup actions to specific upstream
+commits and runs the Python 3.11 through 3.13 matrix.

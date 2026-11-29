@@ -12,3 +12,4 @@
 * Verify explicit failure on incompatible canonical export schemas.
 * Use current canonical milestone order with optional historical source claims.
 * Verify native canonical plan evidence without a historical import.
+* Require matching canonical roadmap evidence when a repository declares its project ID.

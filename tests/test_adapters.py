@@ -310,3 +310,31 @@ def test_canonical_roadmap_uses_native_plan_without_archive(tmp_path, monkeypatc
     assert [item["id"] for item in evidence.metadata["milestones"]] == ["m2", "m1"]
     assert evidence.metadata["plan_revision"] == 2
     assert "source_sha256" not in evidence.metadata
+
+
+def test_migrated_repository_requires_matching_canonical_roadmap(tmp_path):
+    import pytest
+
+    from howlrelay.model import Evidence, EvidenceType
+
+    marker = tmp_path / ".howlproject"
+    marker.write_text("relay\n")
+    (tmp_path / "ROADMAP.md").write_text("# Stale local copy")
+    with pytest.raises(ValueError, match="requires --canonical-roadmap"):
+        ContinuityCollector().collect(tmp_path)
+    evidence = Evidence(
+        type=EvidenceType.CONTINUITY_DOC, ref="howlproject:relay@commit",
+        source="howlproject", description="Pinned roadmap", fingerprint="a" * 64,
+        metadata={"filename": "ROADMAP.md", "project_id": "other"},
+    )
+    with pytest.raises(ValueError, match="project ID does not match"):
+        ContinuityCollector(evidence).collect(tmp_path)
+    evidence.metadata["project_id"] = "relay"
+    assert evidence in ContinuityCollector(evidence).collect(tmp_path)
+    marker.write_text("../../other\n")
+    with pytest.raises(ValueError, match="invalid .howlproject"):
+        ContinuityCollector(evidence).collect(tmp_path)
+    marker.unlink()
+    marker.symlink_to(tmp_path / "missing")
+    with pytest.raises(ValueError, match="expected a regular file"):
+        ContinuityCollector(evidence).collect(tmp_path)

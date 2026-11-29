@@ -2,7 +2,9 @@
 
 import hashlib
 import json
+import os
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +13,27 @@ from howlrelay.model import Evidence, EvidenceType
 
 OBJECT_ID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 PROJECT_ID = re.compile(r"[a-z][a-z0-9_]{0,63}")
+
+
+def required_project_id(repo_path: Path):
+    """Read a bounded project-ID marker, never a command or a workspace path."""
+    marker = repo_path / ".howlproject"
+    try:
+        if not stat.S_ISREG(marker.lstat().st_mode):
+            raise ValueError("invalid .howlproject marker; expected a regular file")
+    except FileNotFoundError:
+        return None
+    try:
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with os.fdopen(os.open(marker, flags), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("invalid .howlproject marker; expected a regular file")
+            project = stream.read(66).decode("ascii").removesuffix("\n")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ValueError("invalid .howlproject marker; expected a stable project ID") from exc
+    if not PROJECT_ID.fullmatch(project):
+        raise ValueError("invalid .howlproject marker; expected a stable project ID")
+    return project
 
 
 def load_roadmap(cli: str, workspace: str, revision: str, project: str) -> Evidence:
@@ -77,6 +100,7 @@ def load_roadmap(cli: str, workspace: str, revision: str, project: str) -> Evide
         fingerprint=digest,
         metadata={
             "filename": "ROADMAP.md",
+            "project_id": project,
             "workspace_revision": revision,
             "plan_revision": plan["revision"],
             "sha256": digest,

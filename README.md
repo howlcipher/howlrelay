@@ -191,3 +191,10 @@ workspace. Configured reads fail when the project or pin is unavailable,
 stale, or incompatible. The continuity evidence includes digests and
 historical status labels. It does not emit the archived text. Unconfigured
 repositories still use repository-local continuity documents during rollout.
+
+During a reviewed cutover, place the stable project ID in a regular
+`.howlproject` file at the repository root. Once present, the marker requires
+a matching canonical roadmap configuration and disables local roadmap
+fallback. It carries no CLI path, workspace location, pin, or execution
+authority. Keep the original roadmap during verification and confirm
+that CI and all active callers can supply matching canonical evidence.

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from howlrelay.adapters.base import BaseEvidenceCollector
+from howlrelay.adapters.howlproject import required_project_id
 from howlrelay.model import Blocker, Decision, Evidence, EvidenceType, NextAction
 
 
@@ -158,6 +159,12 @@ class ContinuityCollector(BaseEvidenceCollector):
 
     def collect(self, repo_path: Path) -> List[Evidence]:
         """Collect continuity document evidence from repo_path."""
+        required = required_project_id(repo_path)
+        if required is not None:
+            if self.canonical_roadmap is None:
+                raise ValueError("Repository requires --canonical-roadmap with a published pin")
+            if self.canonical_roadmap.metadata.get("project_id") != required:
+                raise ValueError("Canonical roadmap project ID does not match .howlproject")
         evidence_list: List[Evidence] = []
         found_files: List[str] = []
         missing_files: List[str] = []

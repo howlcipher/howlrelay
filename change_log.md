@@ -9,6 +9,7 @@
 - Support the documented `--json` and `--yaml` output shortcuts on status, handoff, and brief. Conflicting format options fail with an actionable usage error.
 
 * Support opt-in published HowlProject roadmap evidence for continuity.
+* Document how wheel installations supply the standalone canonical exporter to HowlRelay.
 * Verify explicit failure on incompatible canonical export schemas.
 * Use current canonical milestone order with optional historical source claims.
 * Verify native canonical plan evidence without a historical import.

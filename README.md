@@ -186,8 +186,18 @@ regenerated or corrected by their producer.
 
 An operator can select an immutable published HowlProject roadmap for status,
 handoff, or brief with `--canonical-roadmap HOWLPROJECT_CLI WORKSPACE COMMIT
-PROJECT`. Use a trusted installed CLI script and a private, trusted local
-workspace. Configured reads fail when the project or pin is unavailable,
+PROJECT`. Use the trusted standalone `howlproject.py` module and a private,
+trusted local workspace. HowlRelay runs the module with its own Python in
+isolated mode. With a wheel installation, use its Python interpreter to
+locate the module file:
+
+```sh
+path/to/howlproject-venv/bin/python -I -c 'import importlib.util; print(importlib.util.find_spec("howlproject").origin)'
+```
+
+Pass the resulting `howlproject.py` path as `HOWLPROJECT_CLI`. The generated
+console launcher depends on its environment and is unsuitable for this
+script interface. Configured reads fail when the project or pin is unavailable,
 stale, or incompatible. The continuity evidence includes digests and
 historical status labels. It does not emit the archived text. Unconfigured
 repositories still use repository-local continuity documents during rollout.

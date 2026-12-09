@@ -19,3 +19,4 @@
 * Keep the legacy checkout smoke gated on an unmarked repository during canonical cutover.
 * Isolate unattended contract tests from caller credentials and cover all CLI refusal paths.
 * Pin current checkout and Python setup actions to remove the hosted runner deprecation warning.
+* Activate canonical `.howlproject` marker (`howlrelay`), normalize checklist work in `howl-workspace`, enforce canonical CI refusal without `--canonical-roadmap`, and archive/remove local `ROADMAP.md`.

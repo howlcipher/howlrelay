@@ -67,7 +67,7 @@ We assume different agents will work across sessions with no shared conversation
 The six canonical continuity files are:
 1. `AGENTS.md` (this file): Permanent operating instructions and constraints.
 2. `PROJECT_STATE.md`: Authoritative current snapshot (milestone, architecture, active features, test counts, debt, immediate priorities). Update whenever facts materially change.
-3. `ROADMAP.md`: Milestones 0 through 5.
+3. Canonical roadmap (`.howlproject` -> `howlrelay`): Milestones 0 through 5 are published in the external `howl-workspace` (`ROADMAP.md` archived cleanly).
 4. `JOURNAL.md`: Append-only chronological record of every development session.
 5. `HANDOFF.md`: The active baton pass for the next agent. Concise, current, and rewritten every session.
 6. `DECISIONS.md`: Architectural Decision Records (ADRs).
@@ -81,7 +81,7 @@ The six canonical continuity files are:
    - `AGENTS.md`
    - `PROJECT_STATE.md`
    - `HANDOFF.md`
-   - Relevant portions of `ROADMAP.md`
+   - Published canonical `howlrelay` plan and `migration.json` via `howlproject` (`--canonical-roadmap`)
    - Recent `JOURNAL.md` entries
    - Relevant `DECISIONS.md` entries
 2. Inspect repository state:

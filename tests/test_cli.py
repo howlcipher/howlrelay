@@ -55,18 +55,42 @@ def test_cli_no_args(capsys):
     assert exc_info.value.code == 0
 
 
-def test_cli_status(capsys):
+def _canonical_args_for(tmp_path: Path, project: str = "howlrelay") -> list[str]:
+    workspace = tmp_path / "canonical_ws"
+    workspace.mkdir(exist_ok=True)
+    pin = "a" * 40
+    exporter = tmp_path / "canonical_exporter.py"
+    exporter.write_text(
+        f"""import json, sys
+print(json.dumps({{
+    "schema": "howlproject.project_export/v1",
+    "published": True,
+    "revision": {pin!r},
+    "project": {{"schema": "howlproject.project/v2", "id": {project!r}}},
+    "plan": {{
+        "schema": "howlproject.plan/v2", "id": {project!r},
+        "revision": 2, "milestones": ["m0", "m1", "m2", "m3", "m4", "m5"],
+    }},
+    "historical_roadmap": None,
+}}))
+""",
+        encoding="ascii",
+    )
+    return ["--canonical-roadmap", str(exporter), str(workspace), pin, project]
+
+
+def test_cli_status(tmp_path: Path, capsys):
     repo_path = str(Path(__file__).resolve().parent.parent)
-    ret = main(["status", "--repo", repo_path])
+    ret = main(["status", "--repo", repo_path, *_canonical_args_for(tmp_path)])
     assert ret == 0
     captured = capsys.readouterr()
     assert "# Status: howlrelay" in captured.out
     assert "Synchronous Alignment" in captured.out
 
 
-def test_cli_handoff(capsys):
+def test_cli_handoff(tmp_path: Path, capsys):
     repo_path = str(Path(__file__).resolve().parent.parent)
-    ret = main(["handoff", "--repo", repo_path])
+    ret = main(["handoff", "--repo", repo_path, *_canonical_args_for(tmp_path)])
     assert ret == 0
     captured = capsys.readouterr()
     assert "# Asynchronous Handoff: howlrelay" in captured.out
@@ -75,18 +99,20 @@ def test_cli_handoff(capsys):
     assert "## Epistemic Provenance" in captured.out
 
 
-def test_cli_handoff_json_format(capsys):
+def test_cli_handoff_json_format(tmp_path: Path, capsys):
     repo_path = str(Path(__file__).resolve().parent.parent)
-    ret = main(["handoff", "--repo", repo_path, "--format", "json"])
+    ret = main(
+        ["handoff", "--repo", repo_path, "--format", "json", *_canonical_args_for(tmp_path)]
+    )
     assert ret == 0
     captured = capsys.readouterr()
     assert '"repo_name": "howlrelay"' in captured.out
     assert '"meeting": {' in captured.out
 
 
-def test_cli_brief(capsys):
+def test_cli_brief(tmp_path: Path, capsys):
     repo_path = str(Path(__file__).resolve().parent.parent)
-    ret = main(["brief", "--repo", repo_path])
+    ret = main(["brief", "--repo", repo_path, *_canonical_args_for(tmp_path)])
     assert ret == 0
     captured = capsys.readouterr()
     assert "# Team Brief: howlrelay" in captured.out

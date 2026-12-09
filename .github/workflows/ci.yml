@@ -56,5 +56,17 @@ jobs:
         if: ${{ hashFiles('.howlproject') == '' }}
         run: howlrelay handoff --format markdown
 
+      - name: Verify canonical cutover enforcement
+        if: ${{ hashFiles('.howlproject') != '' }}
+        run: |
+          test "$(cat .howlproject)" = "howlrelay"
+          test ! -e ROADMAP.md
+          for cmd in status handoff brief; do
+            if howlrelay "$cmd" --format json >/dev/null 2>&1; then
+              echo "Expected canonical cutover refusal for $cmd without --canonical-roadmap"
+              exit 1
+            fi
+          done
+
       - name: Verify SEO Metadata & Artifacts
         run: python3 scripts/test_seo.py
